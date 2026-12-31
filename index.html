@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b0908"><title>Bida: đánh với máy hoặc rủ bạn bè</title>
+<meta name="description" content="Bida 3D chơi ngay trên web: 8 bi, 9 bi, 3 băng, libre, tính điểm. Đánh với máy hoặc gửi link rủ bạn bè 1-1, 2-2.">
+<meta property="og:type" content="website"><meta property="og:title" content="Bida 3D: rủ bạn đánh qua link"><meta property="og:description" content="Mở là chơi, không cài, không đăng ký. 8 bi, 9 bi, 3 băng, 1-1 hoặc 2-2."><meta property="og:url" content="https://ngduydu.github.io/bida/"><meta property="og:image" content="https://ngduydu.github.io/bida/img/chia-se.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="referrer" content="no-referrer"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23111'/><circle cx='16' cy='16' r='7.5' fill='%23fff'/><text x='16' y='20' font-size='11' font-weight='800' text-anchor='middle' font-family='sans-serif'>8</text></svg>">
+<style>
+:root{--bg:#17100ce8;--ln:#f3dcb326;--ink:#f7eede;--dim:#cbb89d;--hot:#ffb84d;--red:#e5402f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{margin:0;height:100dvh;overflow:hidden;background:#0b0908;color:var(--ink);font:15px/1.4 "Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;opacity:0;transition:opacity .7s}#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim)}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,#0000 52%,#0009 115%)}
+button{font:inherit;font-weight:600;color:inherit;background:var(--bg);border:1px solid var(--ln);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:#f3dcb380}button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#top{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;justify-content:center;pointer-events:none}
+.pl{background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:7px 14px;min-width:min(168px,44vw);max-width:46vw;opacity:.62}
+.pl.on{opacity:1;border-color:var(--hot)}.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nm b{color:var(--hot)}
+.sub{color:var(--dim);display:flex;gap:3px;align-items:center;min-height:22px;flex-wrap:wrap;font-variant-numeric:tabular-nums}.sc,.clk{color:var(--ink);font-size:18px;font-weight:700;margin-right:3px}
+.chip{width:17px;height:17px;border-radius:50%;background:var(--c);color:#fff;font:700 9px/17px system-ui;text-align:center}.chip.s{background:linear-gradient(#f8f3e4 22%,var(--c) 22% 78%,#f8f3e4 78%)}
+#msg{position:fixed;top:92px;left:50%;transform:translateX(-50%);background:var(--bg);border-radius:10px;padding:8px 16px;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;width:max-content;max-width:88vw}
+#btns{position:fixed;left:max(10px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:grid;gap:8px}
+#spin{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#fff,#e9dfc8 60%,#b7a888);touch-action:none;cursor:crosshair}
+#dot{position:absolute;width:16px;height:16px;margin:-8px;border-radius:50%;background:var(--red);left:50%;top:50%;pointer-events:none}
+#pow{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:58px;height:min(46vh,300px);border-radius:14px;background:var(--bg);border:1px solid #f3dcb340;touch-action:none;cursor:grab;overflow:hidden}
+#fill{position:absolute;top:0;left:0;right:0;height:0;background:linear-gradient(#ffd27a,#ff8a2e 50%,#e5402f);background-size:100% min(46vh,300px)}
+#pt{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:13px;font-weight:600;padding:0 5px;pointer-events:none;text-shadow:0 1px 3px #000}
+#emo{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:max-content;max-width:calc(100vw - 150px)}#emo button{min-height:40px;padding:4px 11px;font-weight:500}@media(max-width:480px){#emo{display:grid;grid-template-columns:1fr 1fr}#emo[hidden]{display:none}}
+#menu{transition:opacity .4s,display .4s allow-discrete;position:fixed;inset:0;overflow:auto;background:linear-gradient(90deg,#0b0908f5,#0b0908c9 46%,#0b090826 80%)}
+#menu[hidden]{opacity:0;pointer-events:none}@starting-style{#menu{opacity:0}}
+#menu>div{width:min(620px,100%);min-height:100%;padding:24px max(20px,env(safe-area-inset-left));display:grid;gap:14px;align-content:center;margin-left:clamp(0px,5vw,80px)}
+h1{margin:0;font-size:clamp(52px,11vw,84px);line-height:.95;font-weight:900;letter-spacing:-.03em}#res{margin:0;font-size:17px;max-width:42ch}#res:empty,#best:empty,#wait:empty{display:none}
+h2{margin:4px 0 -4px;font-size:15px;color:var(--dim);font-weight:600}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#games button,[data-l]{text-align:left;padding:10px 12px}#pick small{display:block;font-weight:400;color:var(--dim);line-height:1.3}[aria-pressed=true]{border-color:var(--hot)!important;box-shadow:inset 0 0 0 1px var(--hot)}
+.main{background:var(--hot);color:#241303;border-color:transparent}.main:hover{background:#ffc768}
+#vs{display:grid;gap:8px}#vs>.main{min-height:52px;font-size:17px}#pick,#room{display:grid;gap:12px}
+input{font:inherit;color:inherit;background:#0b0908;border:1px solid #f3dcb350;border-radius:10px;min-height:44px;padding:8px 12px;width:100%;user-select:text;-webkit-user-select:text}
+#tabs{grid-template-columns:1fr 1fr}#quan,#rieng{display:grid;gap:12px}#quick{min-height:54px;font-size:18px}#dong{margin:0;color:var(--dim)}
+#bans{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ban{display:grid;grid-template-columns:34px 1fr 34px;gap:6px 5px;align-items:center;padding:10px 8px;min-height:104px;border-radius:14px}.ban:disabled{opacity:.6;cursor:default}
+.ban.cho{border-color:var(--hot)}.ban.toi{box-shadow:inset 0 0 0 2px var(--hot)}.ban:not(:disabled):hover .ni{transform:scale(1.04)}
+.ni{display:grid;place-items:center;height:52px;border-radius:7px;color:#fff;font-size:13px;text-shadow:0 1px 3px #000a;border:5px solid #5b2a18;transition:transform .15s;background:radial-gradient(circle at 0 0,#000 5px,#0000 6px),radial-gradient(circle at 100% 0,#000 5px,#0000 6px),radial-gradient(circle at 0 100%,#000 5px,#0000 6px),radial-gradient(circle at 100% 100%,#000 5px,#0000 6px),radial-gradient(circle at 50% 0,#000 4px,#0000 5px),radial-gradient(circle at 50% 100%,#000 4px,#0000 5px),var(--n)}
+.ghes{display:grid;gap:5px;justify-items:center}.ghe{width:32px;height:24px;border-radius:12px;border:1.5px dashed #f3dcb366;font:600 10px/21px system-ui;overflow:hidden;text-align:center;white-space:nowrap}.ghe.co{border:0;background:var(--hot);color:#241303;line-height:24px;padding:0 3px}
+.ten{grid-column:1/3;text-align:left;font-size:13px}.tt{grid-column:1/4;text-align:left;font-size:12px;font-weight:400;color:var(--dim);margin-top:-5px}.ban.cho .tt{color:var(--hot);font-weight:600}
+#cho{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-items:center;max-width:calc(100vw - 190px);background:var(--bg);border:1px solid var(--hot);border-radius:14px;padding:8px 12px}#cho button{min-height:40px}
+.warm #ctl,.warm #cho,.warm #emo,.warm #msg{opacity:.02!important;pointer-events:none}
+label{color:var(--dim);display:grid;gap:4px}#cloths{display:flex;gap:10px}#cloths button{width:44px;padding:0;border-radius:50%}
+#room{border:1px solid var(--ln);border-radius:14px;padding:14px;background:var(--bg)}#linkrow{display:flex;gap:8px}#linkrow button{white-space:nowrap}#who{list-style:none;margin:0;padding:0;display:grid;gap:6px}#who b{display:inline-block;min-width:58px;margin-right:8px}.t0{color:var(--hot)}.t1{color:#6fc0ff}#wait,#best,.tip{margin:0;color:var(--dim)}
+@media(orientation:portrait){#btns{top:calc(max(10px,env(safe-area-inset-top)) + 70px);left:0;right:0;transform:none;display:flex;justify-content:center}#msg{top:140px}#pow{width:46px;right:8px}#spin{width:76px;height:76px}#menu{background:linear-gradient(#0b0908a6,#0b0908e8 30%)}#menu>div{margin:auto}}
+@media(max-height:480px){.pl{padding:3px 12px}#msg{top:66px}#btns{top:44%;gap:5px}#btns button{min-height:38px;padding:4px 10px}#spin{width:74px;height:74px}h1{font-size:44px}}
+</style></head><body class="warm">
+<canvas id="c"></canvas><div id="load">Đang bày bàn</div><div id="vig"></div>
+<div id="top"><div class="pl" id="p0"></div><div class="pl" id="p1"></div></div><div id="msg" role="status"></div>
+<div id="ctl" hidden><div id="btns"><button id="view">Nhìn trên</button><button id="home">Menu</button><button id="leave" hidden>Rời bàn</button></div>
+<div id="spin" title="Điểm chạm đầu cơ, bấm đúp để về giữa"><div id="dot"></div></div><div id="pow"><div id="fill"></div><span id="pt">Kéo xuống rồi thả</span></div></div>
+<div id="cho" hidden><span id="choT"></span><button id="choLink">Gửi link bàn</button><button id="choDanh" class="main" hidden>Đánh luôn</button></div>
+<div id="emo" hidden><button data-e="0">Hay!</button><button data-e="1">Hên thôi!</button><button data-e="2">Cay!</button><button data-e="3">Lẹ đi!</button></div>
+<div id="menu"><div><h1>Bida</h1><p id="res"></p>
+<button id="resume" class="main" hidden>Chơi tiếp ván này</button><button id="again" class="main" hidden>Làm ván nữa</button><button id="leave2" hidden>Rời bàn</button>
+<div class="g" id="tabs"><button data-t="quan" aria-pressed="true">Vào quán</button><button data-t="rieng" aria-pressed="false">Bàn riêng, đấu máy</button></div>
+<label>Tên của bạn<input id="name" maxlength="14" autocomplete="nickname" placeholder="Khách"></label>
+<div id="quan"><button id="quick" class="main">Vào chơi ngay</button><p id="dong" role="status"></p><div id="bans"></div><p class="tip">Bấm vào bàn để ngồi. Đủ người là tự vào ván. Trong quán ai cũng tự ngắm, không có đường kẻ.</p></div>
+<div id="rieng" hidden>
+<div id="pick"><div class="g" id="games">
+<button data-g="8">8 bi<small>Trơn và khoang</small></button><button data-g="9">9 bi<small>Bi nhỏ trước</small></button><button data-g="d">15 bi<small>Đủ 61 điểm thắng</small></button>
+<button data-g="3">3 băng<small>Đủ 10 điểm thắng</small></button><button data-g="l">Libre<small>Đủ 30 điểm thắng</small></button><button data-g="t">Đua giờ<small>Dọn bàn thật nhanh</small></button></div>
+<div><h2 style="margin:0 0 8px">Cách ngắm</h2><div class="g" style="grid-template-columns:1fr 1fr"><button data-l="0">Không kẻ<small>Tự ngắm như đánh thật</small></button><button data-l="1">Có đường kẻ<small>Dễ, cho người mới</small></button></div></div>
+<div id="vs"><button class="main" data-m="net">Rủ bạn chơi qua link (1-1, 2-2)</button>
+<h2>Đấu với máy</h2><div class="g"><button data-m="1">Dễ</button><button data-m="2">Vừa</button><button data-m="3">Khó</button></div>
+<h2>Trên máy này</h2><div class="g"><button data-m="11">Hai người</button><button data-m="22">2-2</button><button data-m="solo">Tập</button></div></div>
+<button id="go" class="main" data-m="solo" hidden>Bắt đầu đua giờ</button><p id="best"></p></div>
+<div id="room" hidden><div id="linkrow"><input id="link" readonly aria-label="Link phòng"><button id="share">Gửi link</button></div><ul id="who"></ul><p id="wait"></p><button id="join" class="main" hidden>Vào phòng</button><button id="swap" hidden>Đổi đội</button><button id="netgo" class="main" hidden>Bắt đầu</button></div>
+<div><h2 style="margin:0 0 8px">Màu nỉ</h2><div id="cloths"></div></div></div>
+<p class="tip">Kéo trên bàn để ngắm, kéo chậm thì ngắm tinh. Kéo thanh lực xuống rồi thả để đánh. Chấm đỏ trên bi trắng để chỉnh xoáy.</p></div></div>
+<script src="vendor/peerjs.min.js"></script><script type="module" src="game.js"></script></body></html>
