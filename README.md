@@ -27,6 +27,7 @@ WebRTC, mọi người nối thẳng tới máy chủ phòng, không có máy ch
 12 bàn cố định, khai ở `TABLES` trong `hall.js`. Ai ngồi vào bàn trống trước thì máy người đó làm chủ bàn, đủ người là ván tự chạy.
 - Danh sách bàn đi qua hai máy chủ MQTT công cộng (EMQX, HiveMQ), chỉ mang số bàn và biệt danh. Ai cũng đọc được nên đừng đặt tên thật.
 - Chủ bàn báo 5 giây một lần, quá 16 giây không báo thì bàn coi như trống.
+- Chủ bàn rớt mạng thì PeerJS còn giữ mã bàn một lúc, người ngồi sau tự chuyển sang mã phụ (`codeOf`, tối đa 3).
 - Máy chủ công cộng không cam kết luôn chạy. Đông người thì đổi `URLS` sang máy chủ riêng.
 
 ## Nguồn

@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.min.js';
 import * as P from './engine.js';
 import { build, CLOTHS, COL } from './room.js';
 import { Net } from './net.js';
-import { Hall, TABLES, codeOf, tableOf } from './hall.js';
+import { Hall, TABLES, SPARE, codeOf, spareOf, tableOf } from './hall.js';
 const { R, L, W } = P, $ = id => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const num = (v, a, b) => Math.max(a, Math.min(b, Number.isFinite(v) ? v : 0)), clean = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Khách';
 const TITLE = { 8: 'Bida 8 bi', 9: 'Bida 9 bi', d: '15 bi tính điểm', 3: 'Bida 3 băng', l: 'Bida libre', t: 'Đua giờ' };
@@ -159,7 +159,7 @@ const net = new Net({
   status(t) { $('wait').textContent = t; if (ban && phase === 'menu') $('res').textContent = t; if (phase !== 'menu') say(t, 5000); },
   joined(c) { if (opp === 'net' && phase !== 'menu') { if (phase !== 'run') { seat = pick(turn); hud(); push(); } else c.send({ t: 'sync', s: { ...ser(''), bs: before.map(b => [b.x, b.z, b.on ? 1 : 0]) } }); } },
   hosted() { if (ban && opp !== 'net') practice(); hall?.beat(); },
-  lost(t = 'Mất kết nối với bàn.') { if (ban) leaveTable(t); },
+  lost(t = 'Mất kết nối với bàn.', dead) { if (!ban) return; if ((dead === true || (dead === 'im' && !hall.board.at(ban))) && spare < SPARE) { net.leave(); spare++; openTable(); } else leaveTable(t); },
   left(bye) { hall?.beat(); if (ban) { const n = ban; setTimeout(() => { if (ban === n && net.host && !net.live() && net.list.length > 1) { net.purge(); practice(`${bye ? 'Đối thủ đã rời bàn' : 'Đối thủ mất kết nối'}. `); } }, bye ? 200 : 20000); }
     if (net.host && opp === 'net' && phase === 'aim') { const s = pick(turn); if (s !== seat) { seat = s; hud(); push(); } } },
   // from: ghế gửi tin (chủ phòng đã kiểm). Trả về true thì chủ phòng chuyển tiếp cho người khác
@@ -215,10 +215,11 @@ function fill() { // đủ người thì tự vào ván
   $('choT').textContent = `Bàn ${ban}: ${k}/${cap} người`; $('choDanh').hidden = k < 2 || k >= cap; hall?.beat(); drawHall();
   if (ready() && !counting) { say(`${net.names().slice(1).map(clean).join(', ')} đã ngồi vào. Ván bắt đầu sau 3 giây.`, 3000); counting = setTimeout(() => { counting = 0; if (ready()) start(TABLES[ban - 1].g, 'net', net.names()); }, 3000); }
 }
-function sit(n) {
-  wake(); if (ban === n) return phase === 'menu' ? 0 : $('menu').hidden = true; leaveTable(); ban = n; const code = codeOf(n), t = TABLES[n - 1], name = myName(), v = hall.board.at(n); phase = 'menu'; opp = 'solo'; local++; $('room').hidden = true;
+let spare = 0; const openTable = () => { const n = ban, k = spare, c = codeOf(n, k); net.create(myName(), { code: c, cap: TABLES[n - 1].cap, taken: () => ban === n && spare === k && net.join(c, myName()) }); };
+function sit(n, k = 0) {
+  wake(); if (ban === n) return phase === 'menu' ? 0 : $('menu').hidden = true; leaveTable(); ban = n; const t = TABLES[n - 1], v = hall.board.at(n); spare = v ? v.k : k; phase = 'menu'; opp = 'solo'; local++; $('room').hidden = true;
   world.setCloth(CLOTH[t.g]); showMenu(`Đang ngồi vào bàn ${n}…`); $('again').hidden = true; hud(); drawHall(); $('menu').scrollTo({ top: 0, behavior: 'smooth' });
-  if (v) net.join(code, name); else net.create(name, { code, cap: t.cap, taken: () => ban === n && net.join(code, name) });
+  if (v) net.join(codeOf(n, spare), myName()); else openTable();
 }
 function leaveTable(t = '') { clearTimeout(counting); counting = 0; const had = ban; ban = 0; net.leave(); $('room').hidden = true; if (!had) return; world.setCloth(clothI); opp = 'solo'; phase = 'menu'; gid = 0; local++; hud(); showMenu(t); hall?.send({ b: 0 }); drawHall(); }
 $('leave').onclick = $('leave2').onclick = () => leaveTable();
@@ -232,7 +233,7 @@ function drawHall() {
     b.disabled = full && ban !== n; b.onclick = () => sit(n); return b; }));
 }
 const tab = k => document.querySelectorAll('[data-t]').forEach(b => { const on = b.dataset.t === k; b.ariaPressed = on; $(b.dataset.t).hidden = !on; }); document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => tab(b.dataset.t));
-hall = new Hall(() => !ban ? { b: 0 } : net.host ? { b: ban, n: net.names(), s: opp === 'net' ? 1 : 0 } : null, () => { if (open()) drawHall(); }); drawHall();
+hall = new Hall(() => !ban ? { b: 0 } : net.host ? { b: ban, k: spare, n: net.names(), s: opp === 'net' ? 1 : 0 } : null, () => { if (open()) drawHall(); }); drawHall();
 $('quick').onclick = () => { const n = hall.board.quick(); n ? sit(n) : $('dong').textContent = 'Quán đang kín bàn, chờ một lát nhé.'; };
 $('home').onclick = () => { showMenu(''); drawHall(); }; $('resume').onclick = () => $('menu').hidden = true;
 $('again').onclick = () => opp !== 'net' ? start(game, opp, players) : net.host ? start(game, 'net', net.names()) : net.send({ t: 'again' });
@@ -291,6 +292,6 @@ setTable(); pickGame('8'); hud(); for (const i of ['ctl', 'cho', 'emo']) $(i).hi
 let shown = false; const reveal = () => { if (shown) return; shown = true; try { wakeBrain(); } catch {}  const off = []; scene.traverse(o => { if (!o.visible) { off.push(o); o.visible = true; } o.userData.fc = o.frustumCulled; o.frustumCulled = false; }); renderer.render(scene, cam); scene.traverse(o => o.frustumCulled = o.userData.fc); off.forEach(o => o.visible = false); scene.traverse(o => { for (const k of ['map', 'normalMap']) if (o.material?.[k]?.image) renderer.initTexture(o.material[k]); }); requestAnimationFrame(frame); setTimeout(() => { $('c').style.opacity = 1; $('load').hidden = true; document.body.classList.remove('warm'); hud(); }, 400); };
 THREE.DefaultLoadingManager.onLoad = () => setTimeout(reveal); setTimeout(reveal, 15000);
 const code = new URLSearchParams(location.search).get('phong');
-if (tableOf(code)) { $('res').textContent = `Bạn được mời vào bàn ${tableOf(code)}. Nhập tên rồi ngồi vào.`; $('quick').textContent = `Ngồi vào bàn ${tableOf(code)}`; const q = $('quick').onclick; $('quick').onclick = () => { $('quick').onclick = q; $('quick').textContent = 'Vào chơi ngay'; sit(tableOf(code)); }; }
+if (tableOf(code)) { $('res').textContent = `Bạn được mời vào bàn ${tableOf(code)}. Nhập tên rồi ngồi vào.`; $('quick').textContent = `Ngồi vào bàn ${tableOf(code)}`; const q = $('quick').onclick; $('quick').onclick = () => { $('quick').onclick = q; $('quick').textContent = 'Vào chơi ngay'; sit(tableOf(code), spareOf(code)); }; }
 else if (code && /^[a-z0-9]{8}$/.test(code)) { tab('rieng'); $('pick').hidden = true; $('room').hidden = false; $('linkrow').hidden = true; $('join').hidden = false; $('wait').textContent = 'Bạn được mời vào đánh bida. Nhập tên rồi vào phòng.'; $('join').onclick = () => { wake(); $('join').hidden = true; net.join(code, myName()); }; }
 window.bida = { get s() { return { phase, game, opp, turn, seat, players, groups, score, bs, guide, line: l1.visible, me: net.me, eye: [...cp, ...ct], prog: renderer.info.programs.length, ready: shown, ban, host: net.host, people: hall.board.people() }; } }; // để kiểm tra tự động

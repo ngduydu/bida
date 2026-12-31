@@ -41,5 +41,5 @@ console.log('OK hết');
   assert.deepEqual(msgs, ['{"a":"ạ"}', '{"a":"ạ"}']); assert.equal(rest.length, 0); const long = 'x'.repeat(300); H.parse(H.publish(long), s => assert.equal(s, long));
   const b = new H.Board(); b.put({ id: 'aaaaaaaa', b: 1, n: ['An'] }, 0); b.put({ id: 'bbbbbbbb', b: 1, n: ['Cướp bàn'] }, 1000); assert.equal(b.at(1).names[0], 'An'); assert.equal(b.quick(), 1);
   b.put({ id: 'aaaaaaaa', b: 2, n: ['An', 'B', 'C', 'D'], s: 1 }, 2000); assert(!b.at(1)); assert.equal(b.at(2).names.length, 2); assert.equal(b.quick(), 1); for (const x of [null, {}, { id: '<b>' }, { id: 'cccccccc', b: 99, n: [1] }, { id: 'cccccccc', b: 3, n: 'x' }]) b.put(x, 2000); assert(!b.at(3));
-  b.tidy(60000); assert(!b.at(2)); assert.equal(b.people(), 0); assert.equal(H.tableOf(H.codeOf(12)), 12); assert.equal(H.tableOf('ban00013'), 0); assert.equal(H.tableOf(null), 0); console.log('sảnh OK');
+  b.tidy(60000); assert(!b.at(2)); assert.equal(b.people(), 0); assert.equal(H.tableOf(H.codeOf(12)), 12); assert.equal(H.tableOf('ban00013'), 0); assert.equal(H.tableOf(H.codeOf(12, 3)), 12); assert.equal(H.spareOf(H.codeOf(12, 3)), 3); assert.equal(H.spareOf('ban00012'), 0); assert.equal(H.tableOf('ban00412'), 0); assert.equal(H.tableOf(null), 0); console.log('sảnh OK');
 }

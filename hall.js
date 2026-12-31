@@ -3,7 +3,8 @@
 const URLS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], TOPIC = 'ngduydu-bida/v1/quan', OLD = 16000;
 const T = (g, cap = 2) => ({ g, cap });
 export const TABLES = [T('8'), T('8'), T('9'), T('8'), T('3'), T('9'), T('8', 4), T('d'), T('8', 4), T('l'), T('9', 4), T('8')];
-export const codeOf = n => 'ban' + String(n).padStart(5, '0'), tableOf = c => { const n = +(/^ban(\d{5})$/.exec(c)?.[1] ?? 0); return TABLES[n - 1] ? n : 0; };
+// Mã bàn = số bàn + 100 x mã phụ. Chủ bàn rớt mạng thì máy chủ PeerJS còn giữ mã cũ một lúc, người sau dùng mã phụ kế tiếp.
+export const SPARE = 3, codeOf = (n, k = 0) => 'ban' + String(k * 100 + n).padStart(5, '0'), spareOf = c => /^ban00[0-3]\d\d$/.test(c) ? +c[5] : 0, tableOf = c => { const n = /^ban00[0-3]\d\d$/.test(c) ? +c.slice(6) : 0; return TABLES[n - 1] ? n : 0; };
 const enc = new TextEncoder(), dec = new TextDecoder(), str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
 const packet = (type, body) => { const len = []; let n = body.length; do { let d = n % 128; n = n / 128 | 0; if (n) d |= 128; len.push(d); } while (n); return new Uint8Array([type, ...len, ...body]); };
 export const publish = s => packet(0x30, [...str(TOPIC), ...enc.encode(s)]);
@@ -20,7 +21,7 @@ export class Board { // sổ ghi bàn nào có ai; tin từ người lạ nên c
     if (d.x) { this.t.forEach((v, k) => v.id === d.id && this.t.delete(k)); this.p.delete(d.id); return; }
     this.p.set(d.id, now); if (this.p.size > 3000) this.p.clear();
     const T = TABLES[n - 1], cur = this.t.get(n); if (!T || !Array.isArray(d.n) || !d.n.length || (cur && cur.id !== d.id && now - cur.at < OLD)) return;
-    this.t.set(n, { id: d.id, at: now, on: !!d.s, names: d.n.slice(0, T.cap).map(x => String(x).replace(/\s+/g, ' ').trim().slice(0, 14) || 'Khách') });
+    this.t.set(n, { id: d.id, at: now, on: !!d.s, k: Math.min(SPARE, Math.max(0, d.k | 0)), names: d.n.slice(0, T.cap).map(x => String(x).replace(/\s+/g, ' ').trim().slice(0, 14) || 'Khách') });
   }
   tidy(now = Date.now()) { this.t.forEach((v, k) => now - v.at > OLD && this.t.delete(k)); this.p.forEach((v, k) => now - v > OLD && this.p.delete(k)); }
   at(n) { return this.t.get(n); }

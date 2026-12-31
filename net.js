@@ -27,9 +27,9 @@ export class Net {
   }
   join(code, name) {
     this.on.status('Đang vào phòng…'); const p = this.peer = new window.Peer(); let since = Date.now(), ever = false;
-    const dial = () => { if (this.peer !== p || p.destroyed || this.full) return; if (this.up?.open) { since = Date.now(); return; } if (Date.now() - since > 20000) return this.on.lost(); const c = this.up = p.connect(PRE + code, { reliable: true, metadata: { name, tok: token } });
+    const dial = () => { if (this.peer !== p || p.destroyed || this.full) return; if (this.up?.open) { since = Date.now(); return; } if (Date.now() - since > (ever ? 20000 : 9000)) return this.on.lost(undefined, ever ? false : 'im'); const c = this.up = p.connect(PRE + code, { reliable: true, metadata: { name, tok: token } });
       c.on('open', () => ever = true); c.on('data', d => { if (this.peer !== p || !d || typeof d !== 'object') return; if (d.t === 'full') { this.full = true; this.on.status('Bàn đã đủ người.'); return this.on.lost('Bàn vừa đủ người, chọn bàn khác nhé.'); } if (d.t === 'bye') return this.on.lost('Chủ bàn đã rời.'); if (d.t === 'lobby') { if (!Array.isArray(d.names)) return; this.me = d.me | 0; return this.on.lobby(d.names.slice(0, 4)); } this.on.data(d, 0); });
       c.on('close', () => { if (this.peer === p && !this.full) this.on.status('Mất kết nối với phòng, đang vào lại…'); }); };
-    p.on('open', () => { dial(); clearInterval(this.timer); this.timer = setInterval(dial, 5000); }); p.on('disconnected', () => setTimeout(() => p.destroyed || p.reconnect(), 2000)); p.on('error', e => { if (this.peer !== p) return; this.err(e); if (e.type === 'peer-unavailable' && !ever) this.on.lost('Bàn này vừa dọn, chọn lại nhé.'); });
+    p.on('open', () => { dial(); clearInterval(this.timer); this.timer = setInterval(dial, 5000); }); p.on('disconnected', () => setTimeout(() => p.destroyed || p.reconnect(), 2000)); p.on('error', e => { if (this.peer !== p) return; this.err(e); if (e.type === 'peer-unavailable' && !ever) this.on.lost('Bàn này vừa dọn, chọn lại nhé.', true); });
   }
 }
